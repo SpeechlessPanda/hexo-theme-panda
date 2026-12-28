@@ -6,6 +6,8 @@
   'use strict'
 
   const SCHEMA = 1
+  const EXACT_ANCHOR = 1
+  const COMPACT_ANCHOR = 2
   const ANNOTATION_PARAM = 'panda-annotation'
   const ANNOTATION_ID = /^[0-9a-f]{32}$/
   const SHA256 = /^[0-9a-f]{64}$/
@@ -40,27 +42,36 @@
 
   function validAnchor (a, articleKey) {
     if (!shape(a, ['v', 'articleKey', 'annotationId', 'revision', 'quote', 'position', 'heading']) ||
-      a.v !== SCHEMA || typeof a.articleKey !== 'string' || !SHA256.test(a.articleKey) ||
+      (a.v !== EXACT_ANCHOR && a.v !== COMPACT_ANCHOR) ||
+      typeof a.articleKey !== 'string' || !SHA256.test(a.articleKey) ||
       (articleKey != null && a.articleKey !== articleKey) ||
       typeof a.annotationId !== 'string' || !ANNOTATION_ID.test(a.annotationId) ||
       typeof a.revision !== 'string' || !SHA256.test(a.revision) ||
-      !shape(a.quote, ['exact', 'prefix', 'suffix']) || !shape(a.position, ['start', 'end']) ||
+      !shape(a.quote, a.v === EXACT_ANCHOR ? ['exact', 'prefix', 'suffix'] : ['exact', 'prefix', 'suffix', 'tail', 'digest']) ||
+      !shape(a.position, ['start', 'end']) ||
       (a.heading !== null && textLength(a.heading, 256) < 1)) return false
-    const length = textLength(a.quote.exact, MAX_QUOTE_LENGTH)
+    const { exact, prefix, suffix, tail, digest } = a.quote
+    const length = textLength(exact, MAX_QUOTE_LENGTH)
     const { start, end } = a.position
-    return length > 0 && a.quote.exact === a.quote.exact.trim() &&
-      textLength(a.quote.prefix, MAX_CONTEXT_LENGTH) >= 0 && textLength(a.quote.suffix, MAX_CONTEXT_LENGTH) >= 0 &&
-      Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= 0 && end - start === length
+    if (length < 1 || exact !== exact.trim() ||
+      textLength(prefix, MAX_CONTEXT_LENGTH) < 0 || textLength(suffix, MAX_CONTEXT_LENGTH) < 0 ||
+      !Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end <= start) return false
+    if (a.v === EXACT_ANCHOR) return end - start === length
+    const tailLength = textLength(tail, MAX_CONTEXT_LENGTH)
+    return tailLength > 0 && tail === tail.trimEnd() && end - start >= length + tailLength &&
+      typeof digest === 'string' && SHA256.test(digest)
   }
 
-  async function anchorId ({ articleKey, revision, quote, position, heading }) {
-    return (await sha256(JSON.stringify([
-      SCHEMA, articleKey, revision, quote.exact, quote.prefix, quote.suffix, position.start, position.end, heading
-    ]))).slice(0, 32)
+  async function anchorId ({ v, articleKey, revision, quote, position, heading }) {
+    const fields = [v, articleKey, revision, quote.exact, quote.prefix, quote.suffix, position.start, position.end, heading]
+    // Keep existing version-1 IDs and discussion titles valid.
+    if (v === COMPACT_ANCHOR) fields.push(quote.tail, quote.digest)
+    return (await sha256(JSON.stringify(fields))).slice(0, 32)
   }
 
   async function makeAnchor ({ articleKey, revision, quote, position, heading }) {
-    const anchor = { v: SCHEMA, articleKey, annotationId: '0'.repeat(32), revision, quote, position, heading }
+    const v = Object.hasOwn(quote, 'digest') ? COMPACT_ANCHOR : EXACT_ANCHOR
+    const anchor = { v, articleKey, annotationId: '0'.repeat(32), revision, quote, position, heading }
     if (!validAnchor(anchor)) throw new TypeError('Invalid annotation anchor')
     anchor.annotationId = await anchorId(anchor)
     return anchor
@@ -72,6 +83,10 @@
 
   function annotationTerm (anchor) {
     return `${MARKER_PREFIX}${anchor.articleKey.slice(0, 32)}:${anchor.annotationId}`
+  }
+
+  function quotePreview ({ v, quote }) {
+    return v === COMPACT_ANCHOR ? `${quote.exact}…` : quote.exact
   }
 
   function encodeAnchorMarker (anchor) {
@@ -112,6 +127,6 @@
 
   return {
     SCHEMA, ANNOTATION_PARAM, ANNOTATION_ID, SHA256, MAX_QUOTE_LENGTH, MAX_CONTEXT_LENGTH,
-    sha256, makeAnchor, validAnchor, verifyAnchor, annotationTerm, encodeAnchorMarker, readAnchorMarker, discussionNumber
+    sha256, makeAnchor, validAnchor, verifyAnchor, annotationTerm, quotePreview, encodeAnchorMarker, readAnchorMarker, discussionNumber
   }
 })

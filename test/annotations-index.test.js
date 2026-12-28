@@ -74,6 +74,25 @@ test('indexes valid anchors past 100 results, preserves duplicate links and neve
   assert.match(warnings.join(' '), /#2.*#8/)
 })
 
+test('a rebuilt index preserves legacy threads and restores compact selections without embedding the full passage', async () => {
+  const old = await thread(4)
+  const passage = '开头' + '甲'.repeat(2048) + '结尾'
+  const anchor = await protocol.makeAnchor({
+    articleKey: postConfig(post, cfg).articleKey,
+    revision: '2'.repeat(64), heading: null,
+    quote: { exact: '开头', prefix: '', suffix: '', tail: '结尾', digest: await protocol.sha256(passage) },
+    position: { start: 100, end: 2152 }
+  })
+  const compact = await thread(7, { title: protocol.annotationTerm(anchor), body: protocol.encodeAnchorMarker(anchor) })
+  const [route] = await indexRoutes([post], cfg, { token: 'fixture', fetcher: async () => page([old, compact]) })
+  const rows = JSON.parse(route.data).annotations
+  assert.deepEqual(rows.map(row => row.discussionNumber), [4, 7])
+  assert.deepEqual(rows[1].anchor, anchor)
+  assert.equal(protocol.quotePreview(rows[1].anchor), '开头…')
+  assert.ok(!route.data.includes(passage))
+  assert.equal(await protocol.verifyAnchor({ ...anchor, quote: { ...anchor.quote, digest: '3'.repeat(64) } }), false)
+})
+
 test('fails closed on repeated cursors, bad credentials, malformed replies and duplicate post identities', async () => {
   const strict = { ...cfg, strictFailure: true }
   await assert.rejects(indexRoutes([post], strict, {}), /TOKEN not set/)

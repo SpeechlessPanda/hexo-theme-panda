@@ -31,11 +31,12 @@
     unmount = undefined
     const root = document.querySelector('article[data-panda-annotation-root]')
     const configElement = document.getElementById('panda-annotation-config')
-    if (!root || !configElement) return
+    const commentHeading = document.querySelector('#post-comment .comment-head')
+    if (!root || !configElement || !commentHeading) return
     const cfg = JSON.parse(configElement.textContent)
     cfg.labels = Object.assign({}, fallback, cfg.labels)
     provider.readOAuthReturn()
-    unmount = mount(root, cfg)
+    unmount = mount(root, commentHeading, cfg)
   }
 
   function storage (key, value) {
@@ -82,7 +83,7 @@
     return { id: row.id, anchor: row.anchor, discussionNumber: row.discussionNumber, discussionUrl: row.discussionUrl, commentCount: row.commentCount, locked: row.locked, duplicates }
   }
 
-  function mount (root, cfg) {
+  function mount (root, commentHeading, cfg) {
     const labels = cfg.labels
     const listeners = new AbortController()
     const { signal } = listeners
@@ -104,11 +105,11 @@
     let opener
     let dragging = false
     let repaint = 0
-    let skipSelectionRefresh = false
+    let needsSelectionRefresh = false
 
     const ui = element('div', 'panda-annotation-ui')
     ui.dataset.pandaAnnotationUi = ''
-    const row = element('div', 'panda-annotation-overview')
+    const row = element('div', 'panda-annotation-ui panda-annotation-overview')
     const summary = button(null, 'panda-annotation-summary', 'note')
     const summaryText = element('span')
     const status = element('span', 'panda-annotation-status')
@@ -136,8 +137,9 @@
     panel.append(header, contents)
     summary.append(summaryText)
     row.append(summary, status)
-    ui.append(row, marks, toolbar)
+    ui.append(marks, toolbar)
     root.after(ui, panel)
+    commentHeading.append(row)
     toolbar.hidden = panel.hidden = true
 
     function textIndex () {
@@ -220,7 +222,7 @@
       const list = element('ol', 'panda-annotation-list')
       for (const record of selected) {
         const row = element('li')
-        const open = button(record.anchor.quote.exact, 'panda-annotation-quote-link')
+        const open = button(protocol.quotePreview(record.anchor), 'panda-annotation-quote-link')
         const state = recordStatus(record.id)
         const meta = element('span', 'panda-annotation-list-meta')
         const count = element('span', 'panda-annotation-count')
@@ -284,7 +286,7 @@
       }
       if (canHighlight) CSS.highlights.delete(previewKey)
       preview(range || ranges.get(id)?.range)
-      const quote = element('blockquote', 'panda-annotation-quote', row.anchor.quote.exact)
+      const quote = element('blockquote', 'panda-annotation-quote', protocol.quotePreview(row.anchor))
       const state = element('p', 'panda-annotation-muted', recordStatus(id) || (row.locked ? labels.locked : ''))
       const feedback = element('p', 'panda-annotation-feedback')
       feedback.setAttribute('role', 'status')
@@ -464,12 +466,22 @@
 
     function positionToolbar () {
       if (!selection || selection.range.collapsed) { toolbar.hidden = true; return }
-      const rect = selection.range.getBoundingClientRect()
-      if (!rect.width || rect.bottom < 0 || rect.top > innerHeight) { toolbar.hidden = true; return }
+      const rects = selection.range.getClientRects()
+      let rect
+      for (let i = 0; i < rects.length; i++) {
+        const line = rects[selection.backward ? i : rects.length - 1 - i]
+        if (line.width && line.bottom > 0 && line.top < innerHeight) {
+          rect = line
+          break
+        }
+      }
+      if (!rect) { toolbar.hidden = true; return }
       toolbar.hidden = false
       const width = toolbar.offsetWidth
+      const height = toolbar.offsetHeight
+      const y = rect.top >= height + 8 ? rect.top - height - 6 : rect.bottom + 6
       toolbar.style.left = `${Math.max(8, Math.min(innerWidth - width - 8, (rect.left + rect.right - width) / 2))}px`
-      toolbar.style.top = `${rect.top >= toolbar.offsetHeight + 8 ? rect.top - toolbar.offsetHeight - 6 : rect.bottom + 6}px`
+      toolbar.style.top = `${Math.max(8, Math.min(innerHeight - height - 8, y))}px`
     }
 
     async function refreshSelection () {
@@ -482,18 +494,23 @@
         return
       }
       const range = s.getRangeAt(0).cloneRange()
+      const backward = s.focusNode === range.startContainer && s.focusOffset === range.startOffset
       if (!globalThis.crypto?.subtle) return
       const anchor = await textIndex().capture(range, cfg.articleKey, cfg)
       if (signal.aborted || serial !== selectionSerial || !panel.hidden) return
-      selection = anchor ? { anchor, range } : undefined
+      selection = anchor ? { anchor, range, backward } : undefined
       positionToolbar()
     }
 
-    function schedule () {
+    function schedule (refresh = true) {
+      needsSelectionRefresh ||= refresh
       if (repaint || signal.aborted) return
       repaint = requestAnimationFrame(() => {
         repaint = 0
-        if (skipSelectionRefresh) { skipSelectionRefresh = false; positionToolbar() } else refreshSelection()
+        if (needsSelectionRefresh) {
+          needsSelectionRefresh = false
+          refreshSelection()
+        } else positionToolbar()
       })
     }
 
@@ -533,7 +550,7 @@
     listen(root, 'pointerdown', event => { if (event.pointerType === 'mouse' && event.button === 0) dragging = true })
     listen(document, 'pointerup', () => { dragging = false; schedule() })
     listen(document, 'pointercancel', () => { dragging = false; schedule() })
-    listen(document, 'selectionchange', schedule)
+    listen(document, 'selectionchange', () => schedule())
     listen(document, 'keydown', event => {
       if (event.key === 'Escape' && !panel.hidden) { event.preventDefault(); close(); return }
       if (event.key === 'Tab' && !event.shiftKey && !toolbar.hidden && !panel.contains(event.target) && event.target !== toolbar) {
@@ -551,8 +568,8 @@
       if (hits.length === 1) showThread(records.get(hits[0]), { push: true, scroll: true })
       else if (hits.length > 1) showList(document.activeElement, hits)
     })
-    listen(window, 'scroll', () => { skipSelectionRefresh = true; schedule() }, { passive: true })
-    listen(window, 'resize', () => { skipSelectionRefresh = true; schedule(); placeMarks() })
+    listen(window, 'scroll', () => schedule(false), { passive: true })
+    listen(window, 'resize', () => { schedule(false); placeMarks() })
     listen(window, 'popstate', restoreUrl)
     const mutation = new MutationObserver(() => { index = undefined; schedule(); renderRanges() })
     mutation.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['id', 'hidden', 'aria-hidden'] })
@@ -580,6 +597,7 @@
       }
       panel.remove()
       ui.remove()
+      row.remove()
     }
   }
 

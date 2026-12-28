@@ -92,18 +92,19 @@
       let end = lowerBound(chars.length, i => range.comparePoint(chars[i].node, chars[i].end) > 0)
       while (start < end && chars[start].gap) start++
       while (end > start && chars[end - 1].gap) end--
-      if (end <= start || end - start > maxQuoteLength || crosses(start, end)) return null
-      return protocol.makeAnchor({
-        articleKey,
-        revision: await revision(),
-        quote: {
-          exact: slice(start, end),
-          prefix: slice(Math.max(0, start - contextLength), start),
-          suffix: slice(end, Math.min(chars.length, end + contextLength))
-        },
-        position: { start, end },
-        heading: chars[start].heading
-      })
+      if (end <= start || crosses(start, end)) return null
+      const excerptEnd = Math.min(start + maxQuoteLength, end)
+      const quote = {
+        exact: slice(start, excerptEnd).trimEnd(),
+        prefix: slice(Math.max(0, start - contextLength), start),
+        suffix: slice(end, Math.min(chars.length, end + contextLength))
+      }
+      if (excerptEnd < end) {
+        // Carry bounded edge samples and prove the entire selection, not just its excerpt.
+        quote.tail = slice(Math.max(excerptEnd, end - protocol.MAX_CONTEXT_LENGTH), end)
+        quote.digest = await protocol.sha256(slice(start, end))
+      }
+      return protocol.makeAnchor({ articleKey, revision: await revision(), quote, position: { start, end }, heading: chars[start].heading })
     }
 
     function contextualScore (anchor, start, end) {
@@ -120,20 +121,34 @@
 
     async function locate (anchor) {
       if (!protocol.validAnchor(anchor)) return { status: 'orphaned' }
-      const { exact } = anchor.quote
+      const { exact, tail, digest } = anchor.quote
       const { start: oldStart, end: oldEnd } = anchor.position
-      if (await revision() === anchor.revision && slice(oldStart, oldEnd) === exact) {
-        const range = bounds(oldStart, oldEnd)
-        if (range) return { status: 'resolved', range, start: oldStart, end: oldEnd }
-      }
       const length = oldEnd - oldStart
+      if (length > chars.length) return { status: 'orphaned' }
+      const matchesEdges = (start, end, at) => end <= chars.length && !chars[start]?.gap && !chars[end - 1]?.gap &&
+        (digest
+          ? text.startsWith(exact, at) && text.endsWith(tail, textOffset(end))
+          : textOffset(end) === at + exact.length && text.startsWith(exact, at)) && !crosses(start, end)
+      const matchesContent = (start, end) => protocol.sha256(slice(start, end)).then(hash => hash === digest)
+      if (await revision() === anchor.revision && matchesEdges(oldStart, oldEnd, textOffset(oldStart)) &&
+        (!digest || await matchesContent(oldStart, oldEnd))) {
+        return { status: 'resolved', range: bounds(oldStart, oldEnd), start: oldStart, end: oldEnd }
+      }
       let winner
       let candidateCount = 0
       let tied = false
+      let checkedUnits = 0
       for (let at = text.indexOf(exact); at !== -1; at = text.indexOf(exact, at + 1)) {
         const start = lowerBound(chars.length, i => chars[i].utf16 >= at)
         const end = start + length
-        if (textOffset(start) !== at || textOffset(end) !== at + exact.length || crosses(start, end)) continue
+        if (textOffset(start) !== at || !matchesEdges(start, end, at)) continue
+        if (digest) {
+          // Highly repetitive input can overrun a search by matching both edge samples.
+          // Do not pick a partial winner if we could not check all plausible matches.
+          checkedUnits += textOffset(end) - at
+          if (checkedUnits > Math.max(4 * 1024 * 1024, text.length * 4)) return { status: 'ambiguous' }
+          if (!await matchesContent(start, end)) continue
+        }
         candidateCount++
         const rank = contextualScore(anchor, start, end)
         if (!winner || rank.score > winner.score) {

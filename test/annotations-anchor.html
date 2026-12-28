@@ -58,8 +58,27 @@
       const obstructed = fixture(`<p>one</p>${ignore}<p>two</p>`)
       equal(await createTextIndex(obstructed).capture(all(obstructed), articleKey, limits), null, `crossing ${ignore}`)
     }
-    const long = fixture(`<p>${'字'.repeat(121)}</p>`)
-    equal(await createTextIndex(long).capture(all(long), articleKey, limits), null, 'over-length selection')
-    results.textContent = 'PASS: Unicode, mixed inline and paragraphs, revision drift, orphan/ambiguous, exclusion, length'
+    const { encodeAnchorMarker, readAnchorMarker, verifyAnchor, quotePreview } = window.PandaAnnotationProtocol
+    const short = fixture(`<p>${'字'.repeat(120)}</p>`)
+    const shortAnchor = await createTextIndex(short).capture(all(short), articleKey, limits)
+    equal(shortAnchor.v, 1, 'exact anchor at the excerpt boundary')
+    const longFirst = '起🙂' + '甲'.repeat(3200)
+    const longSecond = '桥🌈' + '乙'.repeat(3200) + '终'
+    const long = fixture(`<p>${longFirst}</p><p>${longSecond}</p>`)
+    const source = createTextIndex(long)
+    const full = await source.capture(all(long), articleKey, limits)
+    const marker = encodeAnchorMarker(full)
+    equal(await verifyAnchor(readAnchorMarker(marker), articleKey), true, 'compact anchor persisted')
+    equal(marker.length < 1400, true, 'metadata is bounded for a long selection')
+    equal(quotePreview(full), '起🙂' + '甲'.repeat(118) + '…', 'display excerpt is marked as shortened')
+    equal(full.position, { start: 0, end: 6406 }, 'full code-point offsets')
+    equal((await source.locate(full)).range.toString(), longFirst + longSecond, 'entire selection restored')
+    const movedLong = fixture('<p>插入前文</p>' + long.innerHTML)
+    equal((await createTextIndex(movedLong).locate(full)).range.toString(), longFirst + longSecond, 'entire edited-page selection restored')
+    const changedMiddle = fixture(long.innerHTML.replace('桥', '另'))
+    equal((await createTextIndex(changedMiddle).locate(full)).status, 'orphaned', 'same edge excerpts with changed interior must not match')
+    const duplicatedLong = fixture(long.innerHTML + long.innerHTML)
+    equal((await createTextIndex(duplicatedLong).locate(full)).status, 'ambiguous', 'duplicate long selection is not guessed')
+    results.textContent = 'PASS: Unicode, mixed inline and paragraphs, old and compact anchors, revision drift, orphan/ambiguous, exclusion'
   })().catch(error => { document.querySelector('#results').textContent = `FAIL: ${error.message}` })
 </script>

@@ -61,7 +61,7 @@
       if (number) params.number = String(number)
       else {
         params.term = protocol.annotationTerm(anchor)
-        params.description = `${protocol.encodeAnchorMarker(anchor)}\n\n> ${anchor.quote.exact.replace(/[\\`*_\[\]<>]/g, '\\$&')}`
+        params.description = `${protocol.encodeAnchorMarker(anchor)}\n\n> ${protocol.quotePreview(anchor).replace(/[\\`*_\[\]<>]/g, '\\$&')}`
       }
       if (validSession(session)) params.session = session
       url.search = new URLSearchParams(params)

@@ -656,7 +656,7 @@ annotations:
   category_name:
   namespace:
   index_path: annotations/v1/
-  max_quote_length: 120
+  max_quote_length: 120 # Maximum stored excerpt length, not a selection limit
   context_length: 24
   highlight: true
   summary: true

@@ -2,11 +2,11 @@
 
 All notable changes to [hexo-theme-panda](https://github.com/SpeechlessPanda/hexo-theme-panda) are documented here.
 
-## [Unreleased]
+## [1.3.0] - 2026-12-28
 
 ### Added
 
-- Opt-in inline annotations on posts and series chapters, with stable text anchors, deep links, a separate Giscus discussion per selection, and a build-time public index. Existing article comments and memos keep their original mapping.
+- Opt-in inline annotations on posts and series chapters, with a count above the comments, full-range highlights for long selections, deep links, and a separate Giscus discussion per selection. Existing article comments and memos keep their original mapping.
 
 ### Fixed
 

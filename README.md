@@ -230,7 +230,7 @@ layout: home
 
 ### Inline article annotations
 
-Select text in a post or series chapter and choose **Annotate**. Published annotations can be found in the article's list, by clicking highlighted text, or by using a shared link. Code, math, tables, and collapsible content are not selectable. An annotation whose quote can no longer be located stays in the list without a highlight.
+Select text in a post or series chapter and choose **Annotate**. The annotation count at the top of the comments opens the article's list. You can also open an annotation from the original highlight or a shared link. Long selections retain their entire highlighted range; `annotations.max_quote_length` limits only the stored excerpt. Code, math, tables, and collapsible content are not selectable. An annotation whose quote can no longer be located stays in the list without a highlight.
 
 This is off by default. Use a public repository with [Giscus](https://giscus.app/) installed and create a separate **open-ended discussion** category. Keep your existing bottom-of-article Giscus category. Set the following in the site's `_config.panda.yml`:
 
