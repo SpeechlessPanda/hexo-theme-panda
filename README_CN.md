@@ -234,6 +234,24 @@ layout: home
 `/` 仍是全屏封面（站名 + 打字机）。`/blog/` 和关于、友链一样走矮页头（`#page-site-info`，文案用 i18n `page.articles`），不再套首页那套全屏渐变。
 
 
+### 正文划线批注
+
+在文章或系列章节选中文字，点击「批注」。已发布的批注可从正文高亮、文章的批注列表或分享链接打开。代码、公式、表格与折叠内容不支持划线。正文修改后无法准确定位的批注仍保留在列表中，不会高亮到错误位置。
+
+功能默认关闭。在启用 [Giscus](https://giscus.app/) 的公开仓中新建一个独立的**开放讨论**分类，不要复用文章底部评论分类。然后在站点 `_config.panda.yml` 中配置：
+
+```yaml
+annotations:
+  enable: true
+  category_id: DIC_YOUR_CATEGORY_ID
+  category_name: Annotations
+  index_failure: fail # 生产环境推荐
+```
+
+`comments.use` 须包含 `Giscus`，并配置 `giscus.repo`、`giscus.repo_id`。构建时通过环境变量传入仅有读取权限的 `GH_DISCUSSION_TOKEN`，不要写入站点 YAML 或前端代码。索引只保存公开的原文片段与讨论引用，不复制评论正文或凭据；原文片段和评论会公开发布到 GitHub。其他访客在站点重新构建、部署后看到新增或删除的批注。可让现有重建工作流处理讨论和评论的新增、编辑、删除、分类迁移与锁定变化，不要为批注另起一条部署链路。
+
+在文章头部用 `annotations: false` 单篇关闭。可在首次批注前设置唯一的 `annotation_id`，此后改 permalink 时保留该 ID；已有路径派生批注时，先安排迁移。切换域名时保留原 `annotations.namespace`（默认是主机名加 Hexo 根路径，例如 `example.com/blog/`）。`allow_create: false` 停止从站点写入；`enable: false` 后干净重建可移除界面与索引，不会删除 GitHub 上的讨论。
+
 ### 碎碎念（memos）
 
 1. 创建页面 `source/memos/index.md`：

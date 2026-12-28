@@ -215,3 +215,21 @@ ai_readable:
     contact: Contact
     contact_fallback: Use the contact channel listed on the about page.
     portal_link: Back to the AI reading guide
+
+annotations:
+  annotate: Annotate
+  title: Annotations
+  close: Close
+  summary: '%s annotations'
+  loading: Loading annotations…
+  unavailable: Annotations are temporarily unavailable.
+  unresolved: Original text not found.
+  ambiguous: Multiple matches; no highlight was placed.
+  not_synced: This annotation is not in the current site index.
+  on_github: View on GitHub
+  copy_link: Copy link
+  copied: Link copied
+  comment_error: Comments could not be loaded.
+  duplicate: Other discussion
+  locked: Discussion locked
+  retry: Retry

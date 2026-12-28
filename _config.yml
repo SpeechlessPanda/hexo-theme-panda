@@ -648,6 +648,22 @@ giscus:
   js:
   option:
 
+# Inline article annotations use their own open-ended Giscus discussion category.
+annotations:
+  enable: false
+  provider: giscus
+  category_id:
+  category_name:
+  namespace:
+  index_path: annotations/v1/
+  max_quote_length: 120
+  context_length: 24
+  highlight: true
+  summary: true
+  allow_create: true
+  # unavailable: show a sync warning; fail: preserve the last deployed build
+  index_failure: unavailable
+
 # Remark42
 # https://remark42.com/docs/configuration/frontend/
 remark42:

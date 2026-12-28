@@ -5,7 +5,12 @@ block content
     if top_img === false
       include includes/header/post-info.pug
 
-    article#article-container.container.post-content
+    - const annotationConfig = panda_annotation_config(page)
+    if annotationConfig
+      - const keys = ['annotate', 'title', 'close', 'summary', 'loading', 'unavailable', 'unresolved', 'ambiguous', 'not_synced', 'on_github', 'copy_link', 'copied', 'comment_error', 'duplicate', 'locked', 'retry']
+      - annotationConfig.labels = Object.fromEntries(keys.map(key => [key, key === 'summary' ? _p('annotations.summary', '%s') : _p('annotations.' + key)]))
+      script#panda-annotation-config(type='application/json')!= safeJSON(annotationConfig)
+    article#article-container.container.post-content(data-panda-annotation-root=annotationConfig ? '' : false)
       if theme.noticeOutdate.enable && page.noticeOutdate !== false
         include includes/post/outdate-notice.pug
       else

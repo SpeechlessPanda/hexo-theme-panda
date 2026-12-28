@@ -373,6 +373,8 @@ test('HTML head advertises the mirror and the llms.txt that covers it', { skip }
   const html = read('2026/01/10/hello-world/index.html')
   assert.match(html, /<link rel="alternate" type="text\/markdown" href="\/blog\/2026\/01\/10\/hello-world\/index\.md"/)
   assert.match(html, /<link rel="describedby" type="text\/plain" href="\/blog\/llms\.txt"/)
+  assert.doesNotMatch(html, /panda-annotation-config|data-panda-annotation-root|\/js\/annotations\//)
+  assert.equal(exists('annotations/v1'), false)
   const hidden = read('2026/01/06/hidden/index.html')
   assert.doesNotMatch(hidden, /rel="alternate" type="text\/markdown"/)
   assert.match(hidden, /<meta name="robots" content="noindex">/)

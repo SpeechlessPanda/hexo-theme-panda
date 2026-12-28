@@ -215,3 +215,21 @@ ai_readable:
     contact: 聯絡作者
     contact_fallback: 請使用關於頁面中提供的聯絡管道。
     portal_link: 返回 AI 閱讀導覽
+
+annotations:
+  annotate: 批註
+  title: 正文批註
+  close: 關閉
+  summary: '本文有 %s 則批註'
+  loading: 正在載入批註…
+  unavailable: 暫時無法取得批註。
+  unresolved: 無法定位原文。
+  ambiguous: 有多處相同文字，未標記位置。
+  not_synced: 此批註尚未收錄於目前的網站索引。
+  on_github: 在 GitHub 查看
+  copy_link: 複製連結
+  copied: 已複製連結
+  comment_error: 無法載入留言。
+  duplicate: 其他討論
+  locked: 討論已鎖定
+  retry: 重試

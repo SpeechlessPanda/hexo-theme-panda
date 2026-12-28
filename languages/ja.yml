@@ -215,3 +215,21 @@ ai_readable:
     contact: 連絡先
     contact_fallback: 概要ページに記載の連絡手段をご利用ください。
     portal_link: AI リーディングガイドに戻る
+
+annotations:
+  annotate: 注釈を付ける
+  title: 本文への注釈
+  close: 閉じる
+  summary: 'この記事の注釈は %s 件'
+  loading: 注釈を読み込んでいます…
+  unavailable: 現在、注釈を取得できません。
+  unresolved: 元の文章が見つかりません。
+  ambiguous: 候補が複数あるため、強調表示していません。
+  not_synced: この注釈は現在のサイト索引にありません。
+  on_github: GitHub で見る
+  copy_link: リンクをコピー
+  copied: リンクをコピーしました
+  comment_error: コメントを読み込めませんでした。
+  duplicate: 他のディスカッション
+  locked: ディスカッションはロックされています
+  retry: 再試行

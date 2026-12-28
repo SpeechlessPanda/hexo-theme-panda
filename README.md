@@ -228,6 +228,24 @@ layout: home
 `/` keeps the full-screen hero (title + typewriter). `/blog/` uses the same short header as About / Links (`#page-site-info`, i18n `page.articles`), not the homepage banner.
 
 
+### Inline article annotations
+
+Select text in a post or series chapter and choose **Annotate**. Published annotations can be found in the article's list, by clicking highlighted text, or by using a shared link. Code, math, tables, and collapsible content are not selectable. An annotation whose quote can no longer be located stays in the list without a highlight.
+
+This is off by default. Use a public repository with [Giscus](https://giscus.app/) installed and create a separate **open-ended discussion** category. Keep your existing bottom-of-article Giscus category. Set the following in the site's `_config.panda.yml`:
+
+```yaml
+annotations:
+  enable: true
+  category_id: DIC_YOUR_CATEGORY_ID
+  category_name: Annotations
+  index_failure: fail # Recommended in production
+```
+
+Use `comments.use: Giscus`, configure `giscus.repo` and `giscus.repo_id`, and supply a read-only `GH_DISCUSSION_TOKEN` to `hexo generate` via the build environment. Do not put it in site YAML or client code. The index contains public excerpts and thread references, not comment bodies or credentials. The selection and comments are public on GitHub. Visitors see new or removed annotations after the next successful build and deployment. Configure your existing rebuild workflow to handle discussion and comment creation, edits, deletion, category moves, and lock changes; do not run a second deploy workflow for annotations.
+
+Use `annotations: false` in post front matter to opt out, or `annotation_id` to set a unique stable post identity **before** its first annotation. Keep that ID when changing its permalink; if the post already uses a path-derived ID, plan a migration first. For domain changes preserve the original `annotations.namespace` (by default the site host plus Hexo root, e.g. `example.com/blog/`). `allow_create: false` disables writing through the site; `enable: false` disables annotation UI and indexes after a clean rebuild without removing discussions.
+
 ### Memos (shuoshuo)
 
 1. Create `source/memos/index.md`:

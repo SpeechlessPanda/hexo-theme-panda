@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Panda annotation Range tests</title>
+<script src="../source/js/annotations/protocol.js"></script>
+<script src="../source/js/annotations/anchor.js"></script>
+<pre id="results"></pre>
+<script>
+  ;(async () => {
+    const results = document.querySelector('#results')
+    const { createTextIndex } = window.PandaAnnotationAnchor
+    const articleKey = '1'.repeat(64)
+    const limits = { maxQuoteLength: 120, contextLength: 24 }
+    const fixture = html => {
+      const article = document.createElement('article')
+      article.innerHTML = html
+      return article
+    }
+    const select = (a, start, b, end) => {
+      const range = new Range()
+      range.setStart(a, start)
+      range.setEnd(b, end)
+      return range
+    }
+    const all = el => {
+      const range = new Range()
+      range.selectNodeContents(el)
+      return range
+    }
+    const equal = (actual, expected, context) => {
+      if (JSON.stringify(actual) !== JSON.stringify(expected)) throw Error(`${context}: ${JSON.stringify(actual)} ≠ ${JSON.stringify(expected)}`)
+    }
+
+    const root = fixture('<h2 id="intro">Intro</h2><p>中文🙂 和 <em>e\u0301</em> <a href="#intro">链接</a></p><p>第二段落</p>')
+    const first = root.querySelector('p')
+    const tail = first.nextElementSibling.firstChild
+    const index = createTextIndex(root)
+    const captured = await index.capture(select(first.firstChild, 0, tail, 2), articleKey, limits)
+    equal(captured.quote.exact, '中文🙂 和 e\u0301 链接 第二', 'normalized quote across inline and blocks')
+    equal(captured.position, { start: 6, end: 20 }, 'code-point offsets')
+    equal((await index.locate(captured)).range.toString(), '中文🙂 和 e\u0301 链接第二', 'real DOM range')
+    const moved = fixture('<p>前文插入</p>' + root.innerHTML)
+    equal((await createTextIndex(moved).locate(captured)).range.toString(), '中文🙂 和 e\u0301 链接第二', 'edited article recovery')
+    const deleted = fixture('<p>已改写</p>')
+    equal((await createTextIndex(deleted).locate(captured)).status, 'orphaned', 'deleted quote')
+
+    const duplicate = fixture('<p>相同</p>')
+    const old = await createTextIndex(duplicate).capture(all(duplicate.firstChild), articleKey, limits)
+    const repeated = fixture('<p>X相同</p><p>Y相同</p>')
+    equal((await createTextIndex(repeated).locate(old)).status, 'ambiguous', 'short duplicates must not use distance alone')
+    const contextual = fixture('<h2 id="left">左右</h2><p>甲独特前文不会重复出现在别处 相同 Z</p><h2 id="right">另处</h2><p>不同前文 相同 Z</p>')
+    const text = contextual.querySelector('p').firstChild
+    const at = text.data.indexOf('相同')
+    const pinned = await createTextIndex(contextual).capture(select(text, at, text, at + 2), articleKey, limits)
+    const revised = fixture('<p>新增序言</p>' + contextual.innerHTML)
+    equal((await createTextIndex(revised).locate(pinned)).range.startContainer.parentElement.previousElementSibling.id, 'left', 'heading and context win')
+
+    for (const ignore of ['<code>skip</code>', '<table><tr><td>skip</td></tr></table>', '<details open><summary>skip</summary>x</details>', '<span class="katex">skip</span>', '<span data-annotation-ignore>skip</span>']) {
+      const obstructed = fixture(`<p>one</p>${ignore}<p>two</p>`)
+      equal(await createTextIndex(obstructed).capture(all(obstructed), articleKey, limits), null, `crossing ${ignore}`)
+    }
+    const long = fixture(`<p>${'字'.repeat(121)}</p>`)
+    equal(await createTextIndex(long).capture(all(long), articleKey, limits), null, 'over-length selection')
+    results.textContent = 'PASS: Unicode, mixed inline and paragraphs, revision drift, orphan/ambiguous, exclusion, length'
+  })().catch(error => { document.querySelector('#results').textContent = `FAIL: ${error.message}` })
+</script>

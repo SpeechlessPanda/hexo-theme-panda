@@ -1,0 +1,287 @@
+if hexo-config('annotations.enable')
+  // Stylus treats the CSS color-mix space keyword `in` as an operator.
+  ::highlight(panda-annotation)
+    background-color: unquote('color-mix(in srgb, var(--theme-color, #49b1f5) 14%, transparent)')
+    text-decoration: unquote('underline dotted color-mix(in srgb, var(--theme-color, #49b1f5) 76%, transparent)')
+
+  ::highlight(panda-annotation-active)
+    background-color: unquote('color-mix(in srgb, var(--theme-color, #49b1f5) 30%, transparent)')
+    text-decoration: unquote('underline color-mix(in srgb, var(--theme-color, #49b1f5) 82%, transparent)')
+
+  .panda-annotation-ui
+    --annotation-accent: var(--theme-color, #49b1f5)
+    --annotation-surface: var(--card-bg)
+    --annotation-muted: unquote('color-mix(in srgb, var(--font-color) 72%, var(--annotation-surface))')
+    --annotation-rule: unquote('color-mix(in srgb, var(--font-color) 13%, transparent)')
+    --annotation-tint: unquote('color-mix(in srgb, var(--annotation-accent) 10%, var(--annotation-surface))')
+    position: relative
+    color: var(--font-color)
+    font-size: .875rem
+
+    [hidden]
+      display: none !important
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible
+      outline: 2px solid var(--annotation-accent)
+      outline-offset: 3px
+
+  .panda-annotation-icon
+    flex: none
+    inline-size: 1em
+    block-size: 1em
+    fill: none
+    stroke: currentColor
+    stroke-width: 1.65
+    stroke-linecap: round
+    stroke-linejoin: round
+
+  .panda-annotation-overview
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    column-gap: .65rem
+    margin-top: 1.25rem
+    color: var(--annotation-muted)
+
+  .panda-annotation-summary,
+  .panda-annotation-link,
+  .panda-annotation-selection,
+  .panda-annotation-close,
+  .panda-annotation-count
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    gap: .35em
+    color: inherit
+
+  .panda-annotation-summary
+    border-radius: .35rem
+    padding: .18rem .3rem
+    margin-inline-start: -.3rem
+    color: var(--annotation-muted)
+
+    &:hover
+      color: var(--annotation-accent)
+      background: var(--annotation-tint)
+
+  .panda-annotation-selection
+    position: fixed
+    z-index: 110
+    padding: .32rem .75rem
+    border-radius: 999px
+    border: 1px solid var(--annotation-rule)
+    color: var(--font-color)
+    background: var(--annotation-surface)
+    box-shadow: 0 .25rem 1.15rem rgba(0, 0, 0, .15)
+    white-space: nowrap
+    touch-action: manipulation
+
+    .panda-annotation-icon
+      color: var(--annotation-accent)
+
+    &:hover
+      background: var(--annotation-tint)
+
+  .panda-annotation-marks
+    position: absolute
+    inset: 0 0 auto
+    height: 0
+    pointer-events: none
+
+  .panda-annotation-mark
+    position: absolute
+    inset-inline-start: -1.4rem
+    display: grid
+    place-items: center
+    width: 1.25rem
+    height: 1.35rem
+    color: var(--annotation-muted)
+    border-radius: .35rem
+    pointer-events: auto
+
+    &:hover,
+    &:focus-visible
+      color: var(--annotation-accent)
+      background: var(--annotation-tint)
+
+  dialog.panda-annotation-panel
+    position: fixed
+    inset: 0 0 0 auto
+    box-sizing: border-box
+    width: 48vw
+    height: 100dvh
+    max-width: 29rem
+    max-height: none
+    margin: 0
+    padding: 0
+    overflow: hidden
+    background: var(--annotation-surface)
+    border: 0
+    border-inline-start: 1px solid var(--annotation-rule)
+    border-radius: 1.25rem 0 0 1.25rem
+    box-shadow: -1rem 0 3rem rgba(0, 0, 0, .18)
+
+    &[open]
+      display: flex
+      flex-direction: column
+      animation: panda-annotation-appear .18s ease-out both
+
+    &::backdrop
+      background: rgba(8, 13, 22, .30)
+
+  @keyframes panda-annotation-appear
+    from
+      opacity: 0
+      transform: translateX(.75rem)
+
+    to
+      opacity: 1
+      transform: translateX(0)
+
+  .panda-annotation-header
+    flex: none
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: .75rem
+    padding: .9rem 1.3rem .55rem
+
+    h2
+      margin: 0
+      color: var(--font-color)
+      font-size: 1rem
+      line-height: 1.4
+      font-weight: 700
+
+  .panda-annotation-close
+    width: 2rem
+    height: 2rem
+    flex: none
+    border-radius: 50%
+    color: var(--annotation-muted)
+
+    &:hover
+      color: var(--font-color)
+      background: var(--annotation-tint)
+
+  .panda-annotation-content
+    flex: 1
+    min-height: 0
+    overflow-y: auto
+    scrollbar-width: thin
+    overscroll-behavior: contain
+    padding: 0 1.3rem
+    padding-bottom: unquote('max(1.2rem, env(safe-area-inset-bottom))')
+    overflow-wrap: anywhere
+
+  .panda-annotation-intro
+    padding-bottom: .72rem
+    margin-bottom: .65rem
+    border-bottom: 1px solid var(--annotation-rule)
+
+  .panda-annotation-quote
+    margin: .1rem 0 .6rem
+    padding: .15rem 0 .15rem .75rem
+    border: 0
+    border-inline-start: 2px solid var(--annotation-accent)
+    background: none
+    color: var(--font-color)
+    font-size: .95rem
+    line-height: 1.6
+
+  .panda-annotation-list
+    list-style: none
+    padding: 0
+    margin: 0
+
+    li
+      padding: .7rem 0
+      border-bottom: 1px solid var(--annotation-rule)
+
+  .panda-annotation-quote-link
+    display: block
+    width: 100%
+    padding: .15rem .65rem
+    border-inline-start: 2px solid var(--annotation-rule)
+    color: var(--font-color)
+    font-size: inherit
+    line-height: 1.5
+    text-align: start
+
+    &:hover
+      border-color: var(--annotation-accent)
+      background: var(--annotation-tint)
+
+  .panda-annotation-list-meta,
+  .panda-annotation-actions
+    display: flex
+    flex-wrap: wrap
+    align-items: center
+    gap: .35rem .6rem
+
+  .panda-annotation-list-meta
+    margin-top: .35rem
+
+  .panda-annotation-list-meta,
+  .panda-annotation-muted,
+  .panda-annotation-feedback
+    color: var(--annotation-muted)
+    font-size: .78rem
+
+  .panda-annotation-link
+    border: 1px solid var(--annotation-rule)
+    border-radius: .45rem
+    padding: .12rem .48rem
+    color: var(--annotation-muted)
+    font-size: .78rem
+    text-decoration: none
+
+    &:hover
+      color: var(--annotation-accent)
+      background: var(--annotation-tint)
+
+  .panda-annotation-actions:empty,
+  .panda-annotation-muted:empty,
+  .panda-annotation-feedback:empty
+    display: none
+
+  .panda-annotation-muted,
+  .panda-annotation-feedback
+    margin: .45rem 0 0
+
+  .panda-annotation-frame
+    display: block
+    width: 100%
+    min-height: 10rem
+    border: 0
+    color-scheme: light dark
+
+  .panda-annotation-share
+    max-width: 100%
+
+  @media (max-width: 768px)
+    dialog.panda-annotation-panel
+      inset: auto 0 0
+      width: 100%
+      height: 75dvh
+      max-width: none
+      max-height: 39rem
+      border-inline-start: none
+      border-top: 1px solid var(--annotation-rule)
+      border-radius: 1.25rem 1.25rem 0 0
+
+    .panda-annotation-header
+      padding-inline: 1rem
+
+    .panda-annotation-content
+      padding-inline: 1rem
+
+    .panda-annotation-mark
+      inset-inline-start: -1.05rem
+      width: 1rem
+
+  @media (prefers-reduced-motion: reduce)
+    dialog.panda-annotation-panel[open]
+      animation: none

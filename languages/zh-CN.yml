@@ -216,3 +216,21 @@ ai_readable:
     contact: 联系作者
     contact_fallback: 请使用关于页面中提供的联系渠道。
     portal_link: 返回 AI 阅读导航
+
+annotations:
+  annotate: 批注
+  title: 正文批注
+  close: 关闭
+  summary: '本文有 %s 条批注'
+  loading: 正在加载批注…
+  unavailable: 暂时无法获取批注。
+  unresolved: 原文已不可定位。
+  ambiguous: 有多处相同文本，未标记位置。
+  not_synced: 当前站点索引尚无这条批注。
+  on_github: 在 GitHub 查看
+  copy_link: 复制链接
+  copied: 链接已复制
+  comment_error: 无法加载评论。
+  duplicate: 其他讨论
+  locked: 讨论已锁定
+  retry: 重试

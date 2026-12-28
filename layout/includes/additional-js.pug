@@ -3,6 +3,10 @@ div
   script(src=url_for(theme.asset.utils))
   script(src=url_for(theme.asset.main))
 
+  if panda_annotations_enabled()
+    each annotationScript in ['protocol', 'anchor', 'giscus', 'controller']
+      script(src=url_for('/js/annotations/' + annotationScript + '.js') defer)
+
   //- Panda: open article/memo links in a new tab
   if theme.link_target_blank
     script(src=url_for('/js/fix-link-target.js'))

@@ -374,6 +374,20 @@ module.exports = {
     js: null,
     option: null
   },
+  annotations: {
+    enable: false,
+    provider: 'giscus',
+    category_id: null,
+    category_name: null,
+    namespace: null,
+    index_path: 'annotations/v1/',
+    max_quote_length: 120,
+    context_length: 24,
+    highlight: true,
+    summary: true,
+    allow_create: true,
+    index_failure: 'unavailable'
+  },
   remark42: {
     host: null,
     siteId: null,

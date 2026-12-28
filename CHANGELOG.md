@@ -4,6 +4,10 @@ All notable changes to [hexo-theme-panda](https://github.com/SpeechlessPanda/hex
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in inline annotations on posts and series chapters, with stable text anchors, deep links, a separate Giscus discussion per selection, and a build-time public index. Existing article comments and memos keep their original mapping.
+
 ### Fixed
 
 - A lightbox library that fails to load (`lightbox: fancybox` / `medium_zoom` ships from a CDN) no longer aborts page initialisation. `loadLightbox` dereferenced `Fancybox` unguarded, so a blocked or offline CDN threw during init; on the shuoshuo page the caught error replaced the whole rendered list with an error icon. Images now degrade to plain `<img>` and the rest of the page finishes rendering.

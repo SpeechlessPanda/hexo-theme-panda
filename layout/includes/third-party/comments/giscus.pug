@@ -24,6 +24,17 @@ script.
         ? { 'data-mapping': 'specific', 'data-term': key }
         : { 'data-mapping': (option && option['data-mapping']) || 'pathname' }
 
+      if (mappingConfig['data-mapping'] === 'url' && document.getElementById('panda-annotation-config')) {
+        const ordinaryUrl = new URL(location.href)
+        if (ordinaryUrl.searchParams.has('panda-annotation')) {
+          ordinaryUrl.searchParams.delete('panda-annotation')
+          ordinaryUrl.searchParams.delete('giscus')
+          ordinaryUrl.hash = ''
+          mappingConfig['data-mapping'] = 'specific'
+          mappingConfig['data-term'] = ordinaryUrl.href
+        }
+      }
+
       const giscusConfig = {
         src: '!{giscusUrl}',
         'data-repo': '!{repo}',
